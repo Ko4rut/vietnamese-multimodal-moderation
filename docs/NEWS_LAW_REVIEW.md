@@ -6,7 +6,7 @@ Tài liệu cho notebook [`notebooks/v3/eda/02_news_law_review_colab.ipynb`](../
 
 Notebook EDA trước đó ([`docs/BRONZE_NEWS_EDA.md`](BRONZE_NEWS_EDA.md)) tìm ra một cụm KMeans trong nhãn `News` (cụm số 6 của run `bronze_news_b1def804_seed42_7ffa6ac2`) với từ khóa như *ubnd, huyện, dự án, phường, công an, xử lý*. Cụm này giống `Law_and_Government` và `Sensitive_Subjects` về dùng từ. Notebook này giúp nhóm quyết định **từng bài** của cụm đó nên **giữ `News`**, hay **đổi sang `Law_and_Government` / `Sensitive_Subjects`**, bằng quy trình "LLM đọc và đề xuất, người kiểm tra mẫu":
 
-1. Một LLM cục bộ (mặc định Qwen2.5-7B-Instruct, 4-bit) đọc từng bài và **đề xuất** một nhãn.
+1. Một LLM cục bộ (mặc định Qwen2.5-14B-Instruct, 4-bit; lần chạy đầu dùng 7B) đọc từng bài và **đề xuất** một nhãn.
 2. **Cổng 1:** LLM phải phân biệt đúng trên một bộ đối chứng đã biết nhãn.
 3. **Cổng 2:** người kiểm tra một mẫu nhỏ các bài LLM đề xuất đổi nhãn.
 4. Chỉ khi **cả hai cổng đạt** và có **tên người duyệt** mới xuất file quyết định.
@@ -138,8 +138,8 @@ Mọi tham số nằm ở cell `config` (`NewsLawReviewConfig.from_mapping` đ�
 | `CLUSTER_COLUMN`, `SPECTRAL_COLUMN`, `DISTANCE_COLUMN` | `cluster_kmeans`, `cluster_spectral`, `distance_to_centroid` | Tên cột trong `cluster_assignments.csv` |
 | `TARGET_CLUSTER`, `EXPECTED_TARGET_SIZE` | 6, 344 | Nhóm cần xem; số bài kỳ vọng (chỉ để kiểm tra, `None` = tắt) |
 | `CONTROL_NEWS_CLUSTERS`, `CONTROL_PER_LABEL` | `(3, 9)`, 30 | Cụm News đối chứng; số bài đối chứng mỗi nhãn |
-| `LLM_BACKEND`, `MODEL_NAME`, `MODEL_REVISION` | `transformers`, `Qwen/Qwen2.5-7B-Instruct`, `main` | Model |
-| `MAX_INPUT_CHARS`, `MAX_NEW_TOKENS`, `BATCH_SIZE`, `CHECKPOINT_EVERY` | 1500, 160, 4, 5 | Độ dài input/output, lô nhỏ cho T4 16 GB, tần suất lưu |
+| `LLM_BACKEND`, `MODEL_NAME`, `MODEL_REVISION` | `transformers`, `Qwen/Qwen2.5-14B-Instruct`, `main` | Model (Qwen2.5-32B 4-bit không vừa T4) |
+| `MAX_INPUT_CHARS`, `MAX_NEW_TOKENS`, `BATCH_SIZE`, `CHECKPOINT_EVERY` | 1500, 160, 2, 5 | Độ dài input/output, lô nhỏ cho T4 16 GB (7B chạy được lô 4; 14B chưa đo), tần suất lưu |
 | `REVIEW_CHANGED_N`, `REVIEW_KEPT_N`, `EXCERPT_CHARS` | 20, 10, 800 | Kích thước bảng kiểm tra |
 | `MIN_CONFIDENCE_TO_CHANGE` | `trung_binh` | Độ tin cậy tối thiểu để đề xuất đổi |
 | `GATE_CONTROL_MIN`, `GATE_REVIEW_MIN_CORRECT` | 0,80; 17 | Ngưỡng hai cổng |
@@ -182,16 +182,24 @@ Phần B đóng run (`_COMPLETE.json`) khi **xuất xong quyết định**, ho�
 - Dữ liệu là mẫu Bronze 50k (seed 42), không phải toàn bộ dataset.
 - Mọi số liệu thật (số bài lõi/rìa, tỉ lệ cổng...) chỉ có sau khi chạy trên Drive; tài liệu này không đưa số liệu thật.
 
-## 7. Chưa kiểm chứng
+## 7. Kết quả đã đo và chưa kiểm chứng
 
-Tác giả không chạy LLM thật và không truy cập Drive. Test dùng dữ liệu và LLM giả, nên **chưa biết**:
+### Đã đo: lần chạy đầu (Qwen2.5-7B-Instruct 4-bit, T4, lô 4, `label_guide` bản đầu)
+- Nhóm mục tiêu đúng 344 bài (136 lõi, 208 rìa); 404 bài chạy trong 1.458 giây, **3,6 giây/bài**, không hết bộ nhớ, **0 lỗi parse**.
+- **Cổng 1 trượt sát nút:** `control_law` 23/30 (77%), `control_news` 23/30 (77%), ngưỡng 80%. Phần B dừng đúng thiết kế (không cần bảng, không xuất quyết định).
+- Các bài đối chứng bị nhầm phần lớn là mơ hồ: tin chính trị/pháp lý nước ngoài (luận tội, xét xử lãnh đạo, Hội đồng Bảo an) bị xếp `Law_and_Government`; dịch vụ visa/thuế bị xếp `Khac` hoặc `News`.
+- `confidence`: 339/344 bài là `cao`, nên ngưỡng `MIN_CONFIDENCE_TO_CHANGE` hầu như không lọc được gì. 273/344 bài dài hơn `MAX_INPUT_CHARS` và bị cắt; chưa rõ có ảnh hưởng chất lượng không.
+- Sau lần chạy đó: `label_guide.yaml` thêm quy tắc "tin chính trị, ngoại giao, pháp lý nước ngoài thuộc `News`" và hướng dẫn dùng `confidence`; model mặc định đổi sang 14B. Chạy lại ra `run_id` mới. **Nên đặt `SEED` khác** (ví dụ 43) để có bộ đối chứng mới, vì quy tắc mới được viết sau khi đã thấy các bài sai của bộ cũ.
 
-- **Thời gian chạy thật trên T4** của ~404 bài (số giây/bài, thời gian nạp model, tổng thời gian có vừa một phiên Colab free hay không).
-- **Chất lượng Qwen2.5-7B-Instruct (4-bit) trên tiếng Việt**: có đạt cổng 1 không, tỉ lệ `parse_error`, có tuân thủ đúng định dạng JSON và nhãn `Khac`/`Khong_chac` không.
-- **Kích thước lô an toàn** (`BATCH_SIZE=4`, prompt ~2–3k token) trên T4 16 GB: có thể phải giảm nếu hết bộ nhớ; chưa đo.
-- Phiên bản `transformers`/`bitsandbytes` trên Colab tại thời điểm chạy có chạy được đúng cách nạp đã dùng cho `scripts/15` hay không.
-- Hành vi trên run EDA thật: tên cột `cluster_*`, `distance_to_centroid` (đã xác minh bằng code của notebook EDA, chưa thấy file thật), và số bài nhóm 6 có đúng kỳ vọng không.
-- Chất lượng `label_guide.yaml` (tiêu chí và 9 ví dụ) chưa được người kiểm duyệt ngôn ngữ rà.
+### Về `confidence`
+Đây là mức tự tin LLM **tự khai**, chưa hiệu chỉnh: ta không biết nó dựa vào đâu và cũng không biết có đáng tin không. Không nên coi là xác suất. Bằng chứng về chất lượng là cổng 1 và cổng 2. Nếu không tin điểm này, đặt `MIN_CONFIDENCE_TO_CHANGE = "thap"` để không lọc theo nó.
+
+### Chưa kiểm chứng
+- Thời gian chạy, kích thước lô an toàn (`BATCH_SIZE=2`) và bộ nhớ của **Qwen2.5-14B** trên T4 (ước lượng ~9 GB cho trọng số; thời gian khoảng gấp đôi 7B là phỏng đoán).
+- Quy tắc mới và model 14B có đưa cả hai tỉ lệ cổng 1 lên ≥ 80% hay không.
+- Cổng 2 chưa chạy lần nào (chưa có bảng kiểm tra tay thật).
+- Hành vi trên bài dài: chưa thử `MAX_INPUT_CHARS` lớn hơn.
+- Chất lượng `label_guide.yaml` chưa được người kiểm duyệt ngôn ngữ rà; quy tắc "tin nước ngoài thuộc News" cần nhóm xác nhận (chuyên mục các báo lớn chưa được kiểm chứng).
 
 ## 8. Khác biệt với kế hoạch cũ của Silver V3 và các quyết định thiết kế
 

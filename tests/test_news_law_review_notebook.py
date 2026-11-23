@@ -105,7 +105,7 @@ def test_config_cell_defaults_match_the_spec() -> None:
         "GIT_REF": "feat/bronze-news-eda-v3", "SEED": 42, "USE_DRIVE": True,
         "DATA_LAKE_ROOT_OVERRIDE": None, "BRONZE_MANIFEST_NAME": None,
         "OUTPUT_ROOT_OVERRIDE": None, "TARGET_CLUSTER": 6, "CONTROL_NEWS_CLUSTERS": (3, 9),
-        "CONTROL_PER_LABEL": 30, "MODEL_NAME": "Qwen/Qwen2.5-7B-Instruct",
+        "CONTROL_PER_LABEL": 30, "MODEL_NAME": "Qwen/Qwen2.5-14B-Instruct",
         "MODEL_REVISION": "main", "LLM_BACKEND": "transformers", "MAX_INPUT_CHARS": 1500,
         "REVIEW_CHANGED_N": 20, "REVIEW_KEPT_N": 10, "EXCERPT_CHARS": 800,
         "GATE_CONTROL_MIN": 0.80, "GATE_REVIEW_MIN_CORRECT": 17,

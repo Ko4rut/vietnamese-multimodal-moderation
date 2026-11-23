@@ -66,11 +66,11 @@ CONTROL_PER_LABEL = 30                     # số bài đối chứng cho mỗi 
 
 # --- Model
 LLM_BACKEND = "transformers"               # "fake" chỉ dùng cho test
-MODEL_NAME = "Qwen/Qwen2.5-7B-Instruct"
+MODEL_NAME = "Qwen/Qwen2.5-14B-Instruct"   # lần chạy đầu dùng 7B: cổng 1 trượt sát nút (77%)
 MODEL_REVISION = "main"                    # revision thật được ghi lại trong kết quả
 MAX_INPUT_CHARS = 1500                     # cắt bài, giữ ký tự đầu
 MAX_NEW_TOKENS = 160
-BATCH_SIZE = 4                             # nhỏ, an toàn cho T4 16 GB (chưa đo trên dữ liệu thật)
+BATCH_SIZE = 2                             # model 14B 4-bit chiếm ~9 GB: lô nhỏ cho T4 16 GB (chưa đo với 14B)
 CHECKPOINT_EVERY = 5                       # lưu kết quả sau mỗi bấy nhiêu lô
 
 # --- Bảng kiểm tra và hai cổng

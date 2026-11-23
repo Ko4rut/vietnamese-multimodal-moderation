@@ -17,8 +17,10 @@ from .selection import CORE, EDGE, Article
 LIMITATIONS = (
     "Kết quả LLM chỉ là đề xuất. Bài chỉ đổi nhãn khi cổng 1 và cổng 2 đạt và có người duyệt.",
     "Nhãn gốc `domain` do máy gán; bộ đối chứng cũng thừa hưởng nhiễu đó.",
-    "Chất lượng Qwen 7B (4-bit) trên tiếng Việt, thời gian chạy trên T4 và kích thước lô an toàn "
-    "chưa được đo trên dữ liệu thật.",
+    "Chất lượng model 4-bit trên tiếng Việt, thời gian chạy trên T4 và kích thước lô an toàn phụ "
+    "thuộc từng model; xem docs/NEWS_LAW_REVIEW.md mục 7.",
+    "`confidence` là mức tự tin LLM tự khai, chưa hiệu chỉnh: không phải xác suất và không cho "
+    "biết lý do; bằng chứng về chất lượng là hai cổng, không phải điểm này.",
     "Cổng 2 dựa trên một mẫu nhỏ (mặc định 20 bài): tỉ lệ đúng thật có thể thấp hơn tỉ lệ mẫu.",
     "Định nghĩa lõi/rìa là heuristic (khoảng cách tới tâm KMeans và cụm Spectral đa số).",
 )

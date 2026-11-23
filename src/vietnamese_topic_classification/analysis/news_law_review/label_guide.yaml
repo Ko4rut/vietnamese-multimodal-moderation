@@ -23,7 +23,9 @@ labels:
     Tai nạn, thiên tai, ma túy, khủng bố; bài chỉ kể lại sự việc gây thương vong mà không nói
     tới việc điều tra, xử lý.
   News: >-
-    Đảng, bầu cử, sự kiện chính trị, ngoại giao.
+    Đảng, bầu cử, sự kiện chính trị, ngoại giao. Tin chính trị, ngoại giao và pháp lý của nước
+    ngoài hoặc tổ chức quốc tế (kể cả luận tội, xét xử lãnh đạo nước khác) vẫn thuộc News:
+    Law_and_Government chỉ dành cho việc xử lý và hoạt động của bộ máy chính quyền Việt Nam.
   Khac: >-
     Không thuộc ba nhãn trên.
   Khong_chac: >-
@@ -92,5 +94,8 @@ output_format: >-
   Chỉ trả lời bằng đúng một object JSON, không viết gì thêm, theo mẫu:
   {"label": "Law_and_Government|Sensitive_Subjects|News|Khac|Khong_chac",
   "confidence": "cao|trung_binh|thap", "is_junk": true|false, "reason": "một câu tiếng Việt"}.
+  "confidence" là mức tự tin của bạn: "cao" chỉ khi bài rõ ràng chỉ thuộc đúng một nhãn;
+  "trung_binh" khi bài vừa có đặc điểm của nhãn này vừa có đặc điểm của nhãn khác;
+  "thap" khi bạn phải đoán.
   "is_junk" là true khi bài chủ yếu là menu web, mã lập trình, nhiều tin không liên quan nhau,
   hoặc không phải tiếng Việt; ngược lại là false.

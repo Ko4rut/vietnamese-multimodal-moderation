@@ -44,11 +44,11 @@ class NewsLawReviewConfig:
     control_per_label: int = 30
     # --- model
     llm_backend: str = "transformers"
-    model_name: str = "Qwen/Qwen2.5-7B-Instruct"
+    model_name: str = "Qwen/Qwen2.5-14B-Instruct"
     model_revision: str = "main"
     max_input_chars: int = 1500
     max_new_tokens: int = 160
-    batch_size: int = 4
+    batch_size: int = 2
     checkpoint_every: int = 5
     label_guide_path: str | None = None
     # --- review sheet
