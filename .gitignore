@@ -25,3 +25,8 @@ models/
 *.safetensors
 *.onnx
 .DS_Store
+
+# News/Law review outputs that may contain article text (license not verified): never commit
+*_INTERNAL.csv
+*_INTERNAL.jsonl
+review_sheet_filled.csv

@@ -1,0 +1,96 @@
+# Tiêu chí gán nhãn cho bước "LLM đọc và đề xuất nhãn" (docs/NEWS_LAW_REVIEW.md).
+# Sửa file này là sửa prompt: hash của file nằm trong run_id, nên sửa xong sẽ ra run mới.
+#
+# Mọi ví dụ bên dưới do người viết code TỰ VIẾT (tổng hợp, địa danh và tên người là hư cấu).
+# Không chép từ dataset hay báo thật, nên commit được lên Git và không trùng bài đem đi kiểm tra.
+# Giữ prompt TRUNG LẬP: không nhắc tới cụm, không nói bài bị nghi thuộc nhãn nào.
+
+version: 1
+
+intro: >-
+  Bạn là người đọc và phân loại bài báo tiếng Việt. Hãy đọc bài và chọn đúng MỘT nhãn
+  trong danh sách dưới đây.
+
+rule: >-
+  Ranh giới: bài nói về VIỆC XỬ LÝ vụ việc thì chọn Law_and_Government; bài nói về CHÍNH
+  VỤ VIỆC (sự việc gây thương vong xảy ra như thế nào) thì chọn Sensitive_Subjects.
+
+labels:
+  Law_and_Government: >-
+    Bắt giữ, điều tra, khởi tố, xét xử, xử phạt, tham nhũng, quyết định hành chính, chính sách,
+    hoạt động của bộ máy chính quyền, bổ nhiệm/miễn nhiệm/nghỉ hưu cán bộ.
+  Sensitive_Subjects: >-
+    Tai nạn, thiên tai, ma túy, khủng bố; bài chỉ kể lại sự việc gây thương vong mà không nói
+    tới việc điều tra, xử lý.
+  News: >-
+    Đảng, bầu cử, sự kiện chính trị, ngoại giao.
+  Khac: >-
+    Không thuộc ba nhãn trên.
+  Khong_chac: >-
+    Không quyết định được.
+
+# Mỗi ví dụ: tiêu đề + 1-2 câu. `boundary` (không bắt buộc) đặt tên ca ranh giới mà ví dụ minh họa;
+# test kiểm tra đủ bốn ca bắt buộc ở `required_boundary_cases`.
+examples:
+  Law_and_Government:
+    - boundary: vu_an_dang_xet_xu
+      title: "Tòa án huyện Đông Lâm mở phiên xét xử vụ lừa đảo bán đất nền"
+      text: >-
+        Sáng nay, Tòa án nhân dân huyện Đông Lâm xét xử bị cáo Trần Văn A về tội lừa đảo chiếm
+        đoạt tài sản. Hội đồng xét xử dự kiến tuyên án vào cuối tuần.
+    - boundary: bo_nhiem_can_bo
+      title: "Tỉnh Tây Khê bổ nhiệm giám đốc Sở Giao thông vận tải"
+      text: >-
+        Ủy ban nhân dân tỉnh Tây Khê vừa ban hành quyết định bổ nhiệm ông Lê Văn B giữ chức giám
+        đốc Sở Giao thông vận tải, thay người đã nghỉ hưu theo chế độ.
+    - boundary: xu_phat_hanh_chinh
+      title: "Phường Hòa Mỹ xử phạt cơ sở kinh doanh lấn chiếm vỉa hè"
+      text: >-
+        Ủy ban nhân dân phường Hòa Mỹ ra quyết định xử phạt hành chính ba hộ kinh doanh lấn chiếm
+        vỉa hè và yêu cầu khắc phục trong bảy ngày.
+  Sensitive_Subjects:
+    - boundary: tai_nan_giao_thong_ke_dien_bien
+      title: "Hai xe tải va chạm trên quốc lộ, ba người bị thương"
+      text: >-
+        Khoảng 6 giờ sáng, hai xe tải đi ngược chiều va chạm trên quốc lộ qua địa phận xã Bình
+        Sơn. Ba người bị thương được đưa đi cấp cứu, đoạn đường ùn tắc gần hai giờ.
+    - boundary: thien_tai
+      title: "Mưa lớn gây sạt lở, nhiều hộ dân phải sơ tán"
+      text: >-
+        Mưa lớn kéo dài khiến đồi đất phía sau khu dân cư thôn Suối Cạn sạt lở, vùi lấp hai căn
+        nhà. Chính quyền sơ tán mười hộ dân đến nơi an toàn.
+    - boundary: chay_nha_thuong_vong
+      title: "Cháy nhà trọ ban đêm khiến hai người tử vong"
+      text: >-
+        Đêm qua, một dãy nhà trọ trong ngõ nhỏ bốc cháy dữ dội, hai người mắc kẹt không kịp thoát
+        ra ngoài. Lực lượng cứu hỏa mất khoảng một giờ để khống chế đám cháy.
+  News:
+    - boundary: dai_hoi_dang
+      title: "Đại hội Đảng bộ quận Nam Giang khai mạc"
+      text: >-
+        Đại hội đại biểu Đảng bộ quận Nam Giang lần thứ năm khai mạc với sự tham dự của hơn hai
+        trăm đại biểu. Đại hội sẽ thảo luận văn kiện và bầu ban chấp hành nhiệm kỳ mới.
+    - boundary: bau_cu
+      title: "Cử tri cả nước chuẩn bị đi bầu đại biểu hội đồng nhân dân"
+      text: >-
+        Ủy ban bầu cử thông báo danh sách cuối cùng những người ứng cử. Công tác tuyên truyền và
+        kiểm tra phòng bỏ phiếu đang được hoàn tất trước ngày bầu cử.
+    - boundary: ngoai_giao
+      title: "Hai nước ký tuyên bố chung nhân chuyến thăm cấp cao"
+      text: >-
+        Nhân chuyến thăm chính thức, lãnh đạo hai nước hội đàm và ký tuyên bố chung về tăng cường
+        quan hệ đối tác. Hai bên nhất trí mở rộng hợp tác về giáo dục.
+
+# Ca ranh giới nhóm đã chốt: mỗi ca phải có ít nhất một ví dụ ở trên.
+required_boundary_cases:
+  - vu_an_dang_xet_xu            # vụ án đang xét xử -> Law_and_Government
+  - tai_nan_giao_thong_ke_dien_bien  # tai nạn giao thông chỉ kể diễn biến -> Sensitive_Subjects
+  - bo_nhiem_can_bo              # bổ nhiệm cán bộ -> Law_and_Government
+  - dai_hoi_dang                 # đại hội Đảng -> News
+
+output_format: >-
+  Chỉ trả lời bằng đúng một object JSON, không viết gì thêm, theo mẫu:
+  {"label": "Law_and_Government|Sensitive_Subjects|News|Khac|Khong_chac",
+  "confidence": "cao|trung_binh|thap", "is_junk": true|false, "reason": "một câu tiếng Việt"}.
+  "is_junk" là true khi bài chủ yếu là menu web, mã lập trình, nhiều tin không liên quan nhau,
+  hoặc không phải tiếng Việt; ngược lại là false.
