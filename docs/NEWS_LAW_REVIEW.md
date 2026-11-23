@@ -191,6 +191,18 @@ Phần B đóng run (`_COMPLETE.json`) khi **xuất xong quyết định**, ho�
 - `confidence`: 339/344 bài là `cao`, nên ngưỡng `MIN_CONFIDENCE_TO_CHANGE` hầu như không lọc được gì. 273/344 bài dài hơn `MAX_INPUT_CHARS` và bị cắt; chưa rõ có ảnh hưởng chất lượng không.
 - Sau lần chạy đó: `label_guide.yaml` thêm quy tắc "tin chính trị, ngoại giao, pháp lý nước ngoài thuộc `News`" và hướng dẫn dùng `confidence`; model mặc định đổi sang 14B. Chạy lại ra `run_id` mới. **Nên đặt `SEED` khác** (ví dụ 43) để có bộ đối chứng mới, vì quy tắc mới được viết sau khi đã thấy các bài sai của bộ cũ.
 
+### Đã đo: lần chạy 2 (Qwen2.5-14B-Instruct 4-bit, T4, lô 2, `SEED=43`, `label_guide` có quy tắc tin nước ngoài)
+- 404 bài trong 3.745 giây, **9,3 giây/bài** (khoảng 62 phút); lô 2 chạy được, không hết bộ nhớ GPU. 2 bài lỗi parse (JSON bị cắt, nghi do `MAX_NEW_TOKENS=160` ngắn; chưa kiểm chứng).
+- **Cổng 1 trượt:** `control_news` 30/30 (100%), `control_law` 17/30 (57%).
+- Quy tắc "tin nước ngoài thuộc `News`" làm LLM đúng hết bộ News, nhưng 9/13 bài Law bị nhầm sang `News` cũng là tin nước ngoài (nhãn máy gán của dataset xếp chúng vào `Law_and_Government`). **Nhãn máy gán của dataset không nhất quán với tin nước ngoài**, nên bộ đối chứng lấy nhãn máy gán làm đáp án không đủ sạch.
+- Nhóm mục tiêu: Law 162, `Khac` 135 (phần lớn là bài địa phương trong nước: công trình giao thông, nông thôn mới, đấu thầu), Sensitive 25, News 20, lỗi parse 2.
+- Hai lần chạy **không so sánh trực tiếp được** vì đổi cùng lúc model, quy tắc và seed.
+
+### Hướng đề xuất khi làm tiếp (chưa làm)
+1. Làm sạch bộ đối chứng bằng tay theo kiểu **đọc mù**: người gán nhãn 60 bài đối chứng theo `label_guide` mà không thấy nhãn máy gán lẫn câu trả lời của LLM; chỉ giữ bài có nhãn người trùng nhãn máy gán.
+2. Chấm lại cổng 1 trên bộ đã làm sạch (không cần chạy lại LLM vì kết quả 60 bài đã lưu). Cần thêm code đọc danh sách id đã duyệt và xuất bảng gán nhãn mù.
+3. Chỉ khi vẫn trượt mới đổi prompt/model. Không hạ ngưỡng 80% sau khi đã thấy kết quả. Nếu muốn dùng cổng 2 làm cổng chính thì đó là quyết định của nhóm, phải ghi rõ lý do.
+
 ### Về `confidence`
 Đây là mức tự tin LLM **tự khai**, chưa hiệu chỉnh: ta không biết nó dựa vào đâu và cũng không biết có đáng tin không. Không nên coi là xác suất. Bằng chứng về chất lượng là cổng 1 và cổng 2. Nếu không tin điểm này, đặt `MIN_CONFIDENCE_TO_CHANGE = "thap"` để không lọc theo nó.
 
