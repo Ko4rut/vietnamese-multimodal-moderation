@@ -104,7 +104,8 @@ Pinned VTSNLP source
 │   ├── 13_build_silver_v3.py
 │   ├── 14_build_gold_v3.py
 │   ├── 15_label_news_v3_local.py         # Optional local LLM suggestions (Colab GPU)
-│   └── 16_generate_bronze_news_eda_notebook.py  # Regenerates the Bronze News EDA notebook
+│   ├── 16_generate_bronze_news_eda_notebook.py  # Regenerates the Bronze News EDA notebook
+│   └── 17_generate_news_law_review_notebook.py  # Regenerates the LLM News/Law review notebook
 ├── src/vietnamese_topic_classification/
 │   ├── __main__.py                      # vtc metadata/list-domains CLI
 │   ├── config/                          # Domain list and DataLakeConfig
@@ -262,6 +263,8 @@ See the [V3 workflow](docs/V3_NEWS_RELABELING.md).
 
 **News grey-zone exploration (read-only):** [`notebooks/v3/eda/01_bronze_news_eda_colab.ipynb`](notebooks/v3/eda/01_bronze_news_eda_colab.ipynb) runs EDA, TF-IDF + LSA and a comparison of clustering algorithms on the Bronze `News` rows (Colab, CPU, results written to your My Drive, never to the Data Lake). See [docs/BRONZE_NEWS_EDA.md](docs/BRONZE_NEWS_EDA.md).
 
+**News → Law/Sensitive review (LLM proposes, humans approve):** [`notebooks/v3/eda/02_news_law_review_colab.ipynb`](notebooks/v3/eda/02_news_law_review_colab.ipynb) has a local LLM (Colab GPU) propose a label for the News cluster that sits next to `Law_and_Government`, checks it on control sets and a human spot check, and only then writes a per-article decision file. Nothing is relabelled automatically. See [docs/NEWS_LAW_REVIEW.md](docs/NEWS_LAW_REVIEW.md).
+
 ## Run individual stages from the CLI
 
 With your environment activated and `DATA_LAKE_ROOT` pointing to an **existing** mounted/synced lake, the script entrypoints can be run from the repository root. Replace example filenames with **actual manifest/report names from your lake**.
@@ -368,6 +371,7 @@ Keep bulk data, credentials and generated models outside Git. `.gitignore` exclu
 - [Silver V2 cleaning](docs/SILVER_V2.md)
 - [Gold V2 and lineage checks](docs/GOLD_V2.md)
 - [Silver V3 and Gold V3 workflow](docs/V3_NEWS_RELABELING.md)
+- [LLM review of News vs Law/Sensitive (V3)](docs/NEWS_LAW_REVIEW.md)
 - [Modeling V1/V2](docs/COLAB_MODELING.md)
 - [Notebook index](notebooks/README.md)
 - [Layer data models](src/vietnamese_topic_classification/data/LAYER_MODELS.md)
