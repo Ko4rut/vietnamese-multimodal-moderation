@@ -183,3 +183,66 @@ def test_failed_run_before_training_leaves_no_partial_folder(tmp_path, monkeypat
             config, data_lake_root=tmp_path / "lake", output_root=tmp_path / "out"
         )
     assert not (tmp_path / "out" / "tiny_run.partial").exists()
+
+
+# --- Test-split evaluation (src/.../phobert/evaluate.py) ---------------------------------------
+
+
+@pytest.fixture
+def finished_artifact(tiny_model_dir, tmp_path, monkeypatch):
+    train = make_split(SPORTS, TECH, repeats=6)
+    validation = make_split(SPORTS, TECH, repeats=1)
+    monkeypatch.setattr(trainer, "load_gold_training_splits", lambda **_: (train, validation))
+    monkeypatch.setattr(trainer, "gold_lineage", lambda *_: {"gold_manifest_sha256": "abc"})
+    result = trainer.run_phobert_experiment(
+        make_config(tiny_model_dir), data_lake_root=tmp_path / "lake", output_root=tmp_path / "out"
+    )
+    return result["artifact_dir"]
+
+
+def test_evaluate_on_test_writes_metrics_once(finished_artifact, tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from vietnamese_topic_classification.training.phobert import evaluate
+
+    test_split = make_split(SPORTS, TECH, repeats=1)
+    monkeypatch.setattr(
+        evaluate,
+        "load_gold_splits",
+        lambda **_: {"train": test_split, "validation": test_split, "test": test_split},
+    )
+    monkeypatch.setattr(evaluate, "gold_lineage", lambda *_: {"gold_manifest_sha256": "abc"})
+
+    report = evaluate.evaluate_artifact_on_test(
+        Path(finished_artifact), data_lake_root=tmp_path / "lake"
+    )
+
+    assert len(report["per_class_f1"]) == 25
+    saved = json.loads((Path(finished_artifact) / "test_metrics.json").read_text("utf-8"))
+    assert saved["macro_f1"] == report["macro_f1"]
+    with pytest.raises(FileExistsError):
+        evaluate.evaluate_artifact_on_test(
+            Path(finished_artifact), data_lake_root=tmp_path / "lake"
+        )
+
+
+def test_evaluate_rejects_a_different_gold_snapshot(finished_artifact, tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from vietnamese_topic_classification.training.phobert import evaluate
+
+    monkeypatch.setattr(evaluate, "gold_lineage", lambda *_: {"gold_manifest_sha256": "other"})
+    with pytest.raises(ValueError, match="Gold"):
+        evaluate.evaluate_artifact_on_test(
+            Path(finished_artifact), data_lake_root=tmp_path / "lake"
+        )
+    assert not (Path(finished_artifact) / "test_metrics.json").exists()
+
+
+def test_evaluate_refuses_a_partial_folder(tmp_path):
+    from vietnamese_topic_classification.training.phobert import evaluate
+
+    partial = tmp_path / "exp.partial"
+    partial.mkdir()
+    with pytest.raises(ValueError, match="partial"):
+        evaluate.evaluate_artifact_on_test(partial, data_lake_root=tmp_path)
