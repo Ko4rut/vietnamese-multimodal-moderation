@@ -15,7 +15,9 @@ pytest.importorskip("sklearn")
 nbformat = pytest.importorskip("nbformat")
 pytest.importorskip("IPython")
 
-from vietnamese_topic_classification.analysis.label_survey import runner as runner_module  # noqa: E402
+from vietnamese_topic_classification.analysis.label_survey import (  # noqa: E402
+    runner as runner_module,
+)
 from vietnamese_topic_classification.analysis.label_survey.config import SurveyConfig  # noqa: E402
 from vietnamese_topic_classification.analysis.label_survey.hf_parquet import (  # noqa: E402
     LocalParquetSource,
