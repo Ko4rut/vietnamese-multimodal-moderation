@@ -246,3 +246,31 @@ def test_evaluate_refuses_a_partial_folder(tmp_path):
     partial.mkdir()
     with pytest.raises(ValueError, match="partial"):
         evaluate.evaluate_artifact_on_test(partial, data_lake_root=tmp_path)
+
+
+def test_end_to_end_on_a_real_gold_v2_snapshot(tiny_model_dir, tmp_path):
+    from pathlib import Path
+
+    from test_gold_v2 import _published_source
+
+    from vietnamese_topic_classification.data.gold import GoldV2Pipeline
+    from vietnamese_topic_classification.training.phobert import evaluate
+
+    gold = GoldV2Pipeline(_published_source(tmp_path)).run()
+    manifest_name = Path(gold["paths"]["manifest"]).name
+    config = make_config(
+        tiny_model_dir, gold_manifest_name=manifest_name, epochs=1, train_limit=20,
+        validation_limit=3,
+    )
+
+    result = trainer.run_phobert_experiment(
+        config, data_lake_root=tmp_path, output_root=tmp_path / "experiments"
+    )
+    artifact = Path(result["artifact_dir"])
+    metadata = json.loads((artifact / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["lineage"]["gold_source"]["silver_version"] == "v2"
+    assert metadata["train_rows"] == 20 and metadata["validation_rows"] == 3
+
+    report = evaluate.evaluate_artifact_on_test(artifact, data_lake_root=tmp_path)
+    assert len(report["per_class_f1"]) == 25
+    assert (artifact / "test_metrics.json").is_file()
