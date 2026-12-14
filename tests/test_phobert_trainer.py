@@ -9,7 +9,11 @@ torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 tokenizers = pytest.importorskip("tokenizers")
 
-from vietnamese_topic_classification.training.phobert import PhobertConfig, trainer  # noqa: E402
+from vietnamese_topic_classification.training.phobert import (  # noqa: E402
+    PhobertConfig,
+    evaluate,
+    trainer,
+)
 
 SPORTS = ["bóng đá thể thao", "cầu thủ ghi bàn", "trận đấu bóng đá", "huấn luyện viên đội"]
 TECH = ["máy tính phần mềm", "điện thoại thông minh", "lập trình phần mềm", "mạng internet"]
@@ -203,8 +207,6 @@ def finished_artifact(tiny_model_dir, tmp_path, monkeypatch):
 def test_evaluate_on_test_writes_metrics_once(finished_artifact, tmp_path, monkeypatch):
     from pathlib import Path
 
-    from vietnamese_topic_classification.training.phobert import evaluate
-
     test_split = make_split(SPORTS, TECH, repeats=1)
     monkeypatch.setattr(
         evaluate,
@@ -229,8 +231,6 @@ def test_evaluate_on_test_writes_metrics_once(finished_artifact, tmp_path, monke
 def test_evaluate_rejects_a_different_gold_snapshot(finished_artifact, tmp_path, monkeypatch):
     from pathlib import Path
 
-    from vietnamese_topic_classification.training.phobert import evaluate
-
     monkeypatch.setattr(evaluate, "gold_lineage", lambda *_: {"gold_manifest_sha256": "other"})
     with pytest.raises(ValueError, match="Gold"):
         evaluate.evaluate_artifact_on_test(
@@ -240,8 +240,6 @@ def test_evaluate_rejects_a_different_gold_snapshot(finished_artifact, tmp_path,
 
 
 def test_evaluate_refuses_a_partial_folder(tmp_path):
-    from vietnamese_topic_classification.training.phobert import evaluate
-
     partial = tmp_path / "exp.partial"
     partial.mkdir()
     with pytest.raises(ValueError, match="partial"):
@@ -254,8 +252,6 @@ def test_end_to_end_on_a_real_gold_v2_snapshot(tiny_model_dir, tmp_path):
     from test_gold_v2 import _published_source
 
     from vietnamese_topic_classification.data.gold import GoldV2Pipeline
-    from vietnamese_topic_classification.training.phobert import evaluate
-
     gold = GoldV2Pipeline(_published_source(tmp_path)).run()
     manifest_name = Path(gold["paths"]["manifest"]).name
     config = make_config(
