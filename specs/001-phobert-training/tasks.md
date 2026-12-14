@@ -11,8 +11,8 @@
 - [x] T003 [P] Test then implement the segmenter registry and `segment_text` in `tests/test_phobert_segment.py` and `.../phobert/segment.py`
 
 ## Phase 3: User Story 1 - Train PhoBERT (P1) MVP
-- [ ] T004 [P] [US1] Test then implement encoding and dynamic-padding batches in `tests/test_phobert_data.py` and `.../phobert/data.py`
-- [ ] T005 [P] [US1] Test then implement write-once artifact helpers in `tests/test_phobert_artifacts.py` and `.../phobert/artifacts.py`
+- [x] T004 [P] [US1] Test then implement encoding and dynamic-padding batches in `tests/test_phobert_data.py` and `.../phobert/data.py`
+- [x] T005 [P] [US1] Test then implement write-once artifact helpers in `tests/test_phobert_artifacts.py` and `.../phobert/artifacts.py`
 - [ ] T006 [US1] Test then implement the train loop and Gold wrapper in `tests/test_phobert_trainer.py` and `.../phobert/trainer.py`
 - [ ] T007 [US1] Add the training CLI `scripts/12_train_phobert.py`
 - [ ] T008 [US1] Add `notebooks/v2/kaggle_phobert_runner.ipynb` with a notebook contract test in `tests/test_kaggle_phobert_notebook.py`
