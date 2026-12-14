@@ -4,11 +4,11 @@
 **Tests**: Required by the constitution (test-first). Write each test, see it fail, then implement.
 
 ## Phase 1: Setup
-- [ ] T001 Add optional dependency group `phobert` (torch, transformers, pyvi) to `pyproject.toml`
+- [x] T001 Add optional dependency group `phobert` (torch, transformers, pyvi) to `pyproject.toml`
 
 ## Phase 2: Foundational
-- [ ] T002 [P] Test then implement `PhobertConfig` validation in `tests/test_phobert_config.py` and `src/vietnamese_topic_classification/training/phobert/config.py`
-- [ ] T003 [P] Test then implement the segmenter registry and `segment_text` in `tests/test_phobert_segment.py` and `.../phobert/segment.py`
+- [x] T002 [P] Test then implement `PhobertConfig` validation in `tests/test_phobert_config.py` and `src/vietnamese_topic_classification/training/phobert/config.py`
+- [x] T003 [P] Test then implement the segmenter registry and `segment_text` in `tests/test_phobert_segment.py` and `.../phobert/segment.py`
 
 ## Phase 3: User Story 1 - Train PhoBERT (P1) MVP
 - [ ] T004 [P] [US1] Test then implement encoding and dynamic-padding batches in `tests/test_phobert_data.py` and `.../phobert/data.py`
