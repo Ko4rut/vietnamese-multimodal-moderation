@@ -24,3 +24,8 @@
 ## Phase 5: Polish
 - [x] T011 Document usage in `docs/PHOBERT_TRAINING.md` and link it from `README.md`
 - [x] T012 Run `ruff check src apps/api tests`, the full `pytest -q`, and a 200-row CPU smoke run
+
+## Phase 6: Fixes
+- [x] T013 Make `build_gold_v2_lake` safe to re-run (reuse matching files, repair missing ones, refuse conflicting ones) with tests first in `tests/test_kaggle_lake.py`; found when a Kaggle cell was run twice
+- [x] T014 Fail early with a clear fix when the Hub model is gated: `training/phobert/hub.py` (tested), called before training; the notebook loads `HF_TOKEN` from Kaggle Secrets without printing it. Found when `vinai/phobert-base-v2` returned 401 on Kaggle
+- [x] T015 Prefer a PhoBERT checkpoint attached as a Kaggle input: `find_local_model` in `training/phobert/hub.py` (tested), used by the notebook before any Hub access; documented in `docs/PHOBERT_TRAINING.md`

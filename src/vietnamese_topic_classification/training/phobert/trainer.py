@@ -26,6 +26,7 @@ from vietnamese_topic_classification.training.model import ExperimentResult, Tex
 from .artifacts import begin_partial, publish, write_json, write_train_log
 from .config import PhobertConfig
 from .data import collate_batch, encode_texts
+from .hub import check_model_access
 from .segment import get_segmenter
 
 
@@ -241,6 +242,7 @@ def run_phobert_experiment(
     import torch
     import transformers
 
+    check_model_access(config.model_name)
     train, validation = load_gold_training_splits(
         data_lake_root=data_lake_root, manifest_name=config.gold_manifest_name
     )

@@ -56,8 +56,28 @@ def test_two_manifests_are_ambiguous(tmp_path):
         build_gold_v2_lake(tmp_path / "input", tmp_path / "lake")
 
 
-def test_existing_lake_is_not_overwritten(tmp_path):
+def test_rerun_reuses_an_existing_lake(tmp_path):
     write_dataset(tmp_path / "input")
+    first = build_gold_v2_lake(tmp_path / "input", tmp_path / "lake")
+    second = build_gold_v2_lake(tmp_path / "input", tmp_path / "lake")
+    assert second == first
+
+
+def test_rerun_repairs_a_partial_lake(tmp_path):
+    write_dataset(tmp_path / "input")
+    lake, _ = build_gold_v2_lake(tmp_path / "input", tmp_path / "lake")
+    missing = lake / "03_gold" / "v2" / "gold_test_v2_abc_def.jsonl"
+    missing.unlink()
     build_gold_v2_lake(tmp_path / "input", tmp_path / "lake")
-    with pytest.raises(FileExistsError):
+    assert missing.read_text(encoding="utf-8") == "test\n"
+
+
+def test_a_conflicting_existing_file_is_never_overwritten(tmp_path):
+    write_dataset(tmp_path / "input")
+    lake, _ = build_gold_v2_lake(tmp_path / "input", tmp_path / "lake")
+    target = lake / "03_gold" / "v2" / "gold_train_v2_abc_def.jsonl"
+    target.unlink()
+    target.write_text("something else entirely\n", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="gold_train_v2_abc_def.jsonl"):
         build_gold_v2_lake(tmp_path / "input", tmp_path / "lake")
+    assert target.read_text(encoding="utf-8") == "something else entirely\n"

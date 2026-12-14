@@ -270,3 +270,15 @@ def test_end_to_end_on_a_real_gold_v2_snapshot(tiny_model_dir, tmp_path):
     report = evaluate.evaluate_artifact_on_test(artifact, data_lake_root=tmp_path)
     assert len(report["per_class_f1"]) == 25
     assert (artifact / "test_metrics.json").is_file()
+
+
+def test_inaccessible_model_fails_before_anything_is_created(tiny_model_dir, tmp_path, monkeypatch):
+    def denied(name):
+        raise PermissionError("gated")
+
+    monkeypatch.setattr(trainer, "check_model_access", denied)
+    with pytest.raises(PermissionError):
+        trainer.run_phobert_experiment(
+            make_config(tiny_model_dir), data_lake_root=tmp_path, output_root=tmp_path / "out"
+        )
+    assert not (tmp_path / "out").exists()

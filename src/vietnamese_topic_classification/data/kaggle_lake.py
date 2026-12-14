@@ -15,8 +15,19 @@ from pathlib import Path
 GOLD_V2_DIR = Path("03_gold") / "v2"
 
 
+def _is_same_file(source: Path, target: Path) -> bool:
+    """A link to the source, or a copy of it (same size; Gold checksums are verified later)."""
+    return target.samefile(source) or target.stat().st_size == source.stat().st_size
+
+
 def _link(source: Path, target: Path) -> None:
+    """Link source at target; reuse a matching existing file, never overwrite another one."""
+    if target.exists():
+        if not _is_same_file(source, target):
+            raise FileExistsError(f"{target} exists and differs from {source}")
+        return
     target.parent.mkdir(parents=True, exist_ok=True)
+    target.unlink(missing_ok=True)  # a broken link left by an earlier run
     try:
         os.symlink(source, target)
     except OSError:
@@ -24,7 +35,11 @@ def _link(source: Path, target: Path) -> None:
 
 
 def build_gold_v2_lake(input_root: str | Path, lake_root: str | Path) -> tuple[Path, str]:
-    """Link one Gold V2 snapshot into lake_root and return (lake_root, manifest name)."""
+    """Link one Gold V2 snapshot into lake_root and return (lake_root, manifest name).
+
+    Safe to call again: matching files are reused, missing ones are linked, and a file
+    that differs from the dataset raises FileExistsError instead of being replaced.
+    """
     input_root, lake_root = Path(input_root), Path(lake_root)
     manifests = sorted(input_root.rglob("gold_manifest_v2_*.json"))
     if not manifests:
@@ -35,8 +50,6 @@ def build_gold_v2_lake(input_root: str | Path, lake_root: str | Path) -> tuple[P
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     gold_dir = lake_root / GOLD_V2_DIR
-    if gold_dir.exists():
-        raise FileExistsError(f"Gold V2 lake already exists: {gold_dir}")
     sources = []
     for split, entry in manifest["files"].items():
         name = entry["file_name"]

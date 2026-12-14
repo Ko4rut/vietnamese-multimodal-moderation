@@ -55,6 +55,14 @@ python scripts/12_train_phobert.py \
 
 Follow the instructions at the top of the notebook. Short version: upload the Gold V2 files as a private Kaggle Dataset, turn on GPU and Internet, run once with `SMOKE_TEST = True`, then **Save & Run All (Commit)** with `SMOKE_TEST = False` so the run continues without your browser.
 
+## Using a model you downloaded yourself (recommended on Kaggle)
+
+Download these files from the model's Hugging Face page (Files and versions) into one folder: `config.json`, `pytorch_model.bin`, `vocab.txt`, `bpe.codes` and, as a precaution, `tokenizer.json`. Upload the folder as a private Kaggle Dataset and add it as an input of the notebook. The notebook calls `find_local_model("/kaggle/input")`, which looks for a folder holding `config.json`, `vocab.txt`, `bpe.codes` and a weights file, and uses it instead of the Hub. No Internet access to the Hub and no token are needed. From the command line, `--model-name` also accepts a local folder. The `model_name` stored in `config.json` is then that local path; the saved `model/` folder is what evaluation and serving load. Mind the model licence (`vinai/phobert-base-v2` is AGPL-3.0): keep the Dataset private.
+
+## Gated models and the Hugging Face token
+
+`vinai/phobert-base-v2` can require an authenticated account that accepted the model terms (HTTP 401, "gated repo"). Training checks access first and stops with instructions before creating any output. To fix it: accept the terms on the model page, create a read-only access token, and expose it as the `HF_TOKEN` environment variable. On Kaggle, add a Secret named `HF_TOKEN` and enable it for the notebook; the notebook loads it without printing it. Never commit the token. Alternatively pass `--model-name vinai/phobert-base`.
+
 ## Not verified yet
 
 The code was exercised with a tiny random RoBERTa, not with the real PhoBERT weights (the Hugging Face Hub is not reachable from the development sandbox). Check the first Kaggle smoke run before the full run, in particular the PhoBERT tokenizer with your `transformers` version and the segmenter choice.
