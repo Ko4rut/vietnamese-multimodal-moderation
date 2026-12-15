@@ -319,9 +319,9 @@ Keep bulk data, credentials and generated models outside Git. `.gitignore` exclu
 - [Notebook index](notebooks/README.md)
 - [Layer data models](src/vietnamese_topic_classification/data/LAYER_MODELS.md)
 
-**Implemented now:** Bronze/Silver V1/Silver V2/Gold V1/Gold V2 pipelines; immutable readers/manifests; TF-IDF + Logistic Regression/LinearSVC baselines; evaluation, diagnostics, Colab notebooks, PhoBERT fine-tuning code with a Kaggle notebook (training only; the API does not serve it yet) and offline CI tests.
+**Implemented now:** Bronze/Silver V1/Silver V2/Gold V1/Gold V2 pipelines; immutable readers/manifests; TF-IDF + Logistic Regression/LinearSVC baselines; evaluation, diagnostics, Colab notebooks, PhoBERT fine-tuning code with a Kaggle notebook (the API can serve the trained model; see the PhoBERT doc) and offline CI tests.
 
-**Not implemented as a production application:** a deployed/hosted API, image/video moderation, or serving a Transformer/PhoBERT model through the API. A local FastAPI inference service and Next.js UI exist under `apps/api` and `apps/web`; the UI performs real inference only and requires a trusted trained model. Some older files such as [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) contain planned-stage wording from an earlier phase and should not override the current code/this README.
+**Not implemented as a production application:** a deployed/hosted API, image/video moderation, or a hosted deployment of the PhoBERT model. A local FastAPI inference service and Next.js UI exist under `apps/api` and `apps/web`; the UI performs real inference only and requires a trusted trained model. Some older files such as [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) contain planned-stage wording from an earlier phase and should not override the current code/this README.
 
 **License and data rights:** The repository is public but currently has no top-level `LICENSE` file. Do not assume source-code redistribution rights or dataset redistribution rights without checking and adding the appropriate license/permissions. Historical 3K/multi-label annotation material is not part of the current 50K single-label baseline.
 

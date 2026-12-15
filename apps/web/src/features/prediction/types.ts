@@ -1,4 +1,4 @@
-export type Classifier = "logistic_regression" | "linear_svc";
+export type Classifier = "logistic_regression" | "linear_svc" | "phobert";
 export type ScoreKind = "probability" | "decision_margin";
 
 /** Metadata emitted by GET /api/models (not a guarantee of load readiness). */
@@ -65,5 +65,6 @@ export function humanizeDomain(domain: string): string {
 export function classifierName(classifier: Classifier | null): string {
   if (classifier === "logistic_regression") return "Logistic Regression";
   if (classifier === "linear_svc") return "LinearSVC";
+  if (classifier === "phobert") return "PhoBERT";
   return "Chưa xác định";
 }

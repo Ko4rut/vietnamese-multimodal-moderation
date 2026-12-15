@@ -5,6 +5,7 @@ from __future__ import annotations
 import warnings
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import joblib
 import sklearn
@@ -66,11 +67,28 @@ def _load_pipeline(directory: str, classifier_name: ClassifierName) -> tuple[Pip
     return pipeline, classes
 
 
+@lru_cache(maxsize=2)
+def _load_phobert(directory: str) -> tuple[Any, tuple[int, ...]]:
+    """Load the fine-tuned PhoBERT once per process (needs torch, transformers, pyvi)."""
+    from vietnamese_topic_classification.training.phobert.serving import PhobertPredictor
+
+    predictor = PhobertPredictor.from_artifact(Path(directory))
+    if predictor.num_labels != len(get_domain_labels()):
+        raise ValueError("PhoBERT label count does not match canonical domain IDs")
+    return predictor, tuple(range(predictor.num_labels))
+
+
 def get_loaded_model(model_id: str | None = None) -> LoadedModel:
     descriptor = resolve_descriptor(model_id)
-    _check_sklearn_version(descriptor)
+    if descriptor.classifier != "phobert":
+        _check_sklearn_version(descriptor)
     try:
-        pipeline, classes = _load_pipeline(str(descriptor.directory), descriptor.classifier)
+        if descriptor.classifier == "phobert":
+            pipeline, classes = _load_phobert(str(descriptor.directory))
+        else:
+            pipeline, classes = _load_pipeline(
+                str(descriptor.directory), descriptor.classifier
+            )
         return LoadedModel(descriptor=descriptor, pipeline=pipeline, classes=classes)
     except Exception as exc:
         # joblib/pickle can raise many errors for corrupt or incompatible trusted files.

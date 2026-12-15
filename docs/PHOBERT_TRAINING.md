@@ -66,3 +66,23 @@ Download these files from the model's Hugging Face page (Files and versions) int
 ## Not verified yet
 
 The code was exercised with a tiny random RoBERTa, not with the real PhoBERT weights (the Hugging Face Hub is not reachable from the development sandbox). Check the first Kaggle smoke run before the full run, in particular the PhoBERT tokenizer with your `transformers` version and the segmenter choice.
+
+## Serving PhoBERT in the API and web demo
+
+1. Download the Kaggle output folder of the finished experiment (`config.json`, `metadata.json`, `model/`, ...) and copy it to `models/<experiment_name>/` (the folder is git-ignored). `models/` also holds the TF-IDF experiments.
+2. Install the serving dependencies: `python -m pip install -e ".[api,phobert]"`.
+3. Start the API as usual. `GET /api/models` now lists the PhoBERT experiment (classifier `phobert`); pick it in the web UI or pass its `model_id`.
+
+The model loads on the first request (CPU, some seconds) and is then kept in memory. Scores are softmax probabilities. Text goes through the same `encode_texts` as training, so the segmenter, `max_chars` and `max_length` come from the experiment's `config.json`. If torch, transformers or pyvi are missing, only that model answers 503; the TF-IDF models keep working.
+
+## Test evaluation (once)
+
+Run this only after the model is in `models/` and you are happy with it. It scores the Gold test split one time and writes `test_metrics.json` into the experiment folder; it refuses to run again.
+
+```bash
+python scripts/13_evaluate_phobert_test.py \
+  --artifact-dir models/<experiment_name> \
+  --data-lake-root /path/to/lake
+```
+
+`/path/to/lake` is the data lake folder that holds the same Gold V2 manifest used for training (its checksum is verified first).
