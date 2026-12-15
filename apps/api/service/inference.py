@@ -15,11 +15,19 @@ def predict_text(model: LoadedModel, text: str, top_k: int = 5) -> dict[str, obj
         raise ValueError("top_k is out of range")
     top_k = min(top_k, len(model.classes))
     labels = get_domain_labels()
-    predicted_id = int(model.pipeline.predict([text])[0])
+    if model.classifier == "phobert":
+        # Softmax probabilities; the predicted label is the argmax, as in training.
+        values = [float(x) for x in model.pipeline.predict_proba([text])[0]]
+        score_kind = "probability"
+        predicted_id = model.classes[max(range(len(values)), key=values.__getitem__)]
+    else:
+        predicted_id = int(model.pipeline.predict([text])[0])
     if predicted_id not in model.classes:
         raise ValueError("Prediction outside fitted classes")
 
-    if model.classifier == "logistic_regression":
+    if model.classifier == "phobert":
+        pass
+    elif model.classifier == "logistic_regression":
         values = [float(x) for x in model.pipeline.predict_proba([text])[0]]
         score_kind = "probability"
     else:

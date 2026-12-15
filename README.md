@@ -28,7 +28,7 @@ A reproducible Python research pipeline for **single-label, multiclass Vietnames
 | Source revision | `b81fcce58945970117a1b56d50ec81be2628a5c3`, pinned in config |
 | Initial corpus | Reproducible 50,000-record Bronze sample |
 | Default Gold split | 80% train / 10% validation / 10% test, seed 42 |
-| Available baseline models | TF-IDF + Logistic Regression; TF-IDF + LinearSVC; optional class-weighted Logistic Regression |
+| Available models | TF-IDF + Logistic Regression; TF-IDF + LinearSVC; optional class-weighted Logistic Regression; fine-tuned PhoBERT (separate GPU pipeline, see [PhoBERT fine-tuning](docs/PHOBERT_TRAINING.md)) |
 | Model selection | Validation Macro-F1 (also inspect per-class F1 and accuracy) |
 | Final evaluation | Separate, explicit held-out test evaluation; confusion matrix and diagnostics are available |
 
@@ -308,6 +308,7 @@ Keep bulk data, credentials and generated models outside Git. `.gitignore` exclu
 | Publication conflict or `.uploading` leftovers | Check source checksums, complete published files and write permissions; do not overwrite/mix V1/V2 snapshots |
 | Slow diagnostics or large Gold grouping | Use CPU with sufficient RAM; turn optional `RUN_DIAGNOSTICS` off, and inspect logs rather than claiming a frozen session succeeded |
 | Score changes between V1 and V2 | Confirm manifest, label mapping, Gold split membership, seed and train/validation protocol before interpreting the delta |
+| PhoBERT missing from `/api/models` or returns 503 | Install `.[api,phobert]`; check `models/<name>/` directly contains `config.json`, `metadata.json` and `model/`; do not use a `_smoke` run |
 
 ## Documentation and project status
 
@@ -315,12 +316,13 @@ Keep bulk data, credentials and generated models outside Git. `.gitignore` exclu
 - [Silver V2 cleaning](docs/SILVER_V2.md)
 - [Gold V2 and lineage checks](docs/GOLD_V2.md)
 - [Modeling V1/V2](docs/COLAB_MODELING.md)
+- [PhoBERT fine-tuning](docs/PHOBERT_TRAINING.md)
 - [Notebook index](notebooks/README.md)
 - [Layer data models](src/vietnamese_topic_classification/data/LAYER_MODELS.md)
 
-**Implemented now:** Bronze/Silver V1/Silver V2/Gold V1/Gold V2 pipelines; immutable readers/manifests; TF-IDF + Logistic Regression/LinearSVC baselines; evaluation, diagnostics, Colab notebooks and offline CI tests.
+**Implemented now:** Bronze/Silver V1/Silver V2/Gold V1/Gold V2 pipelines; immutable readers/manifests; TF-IDF + Logistic Regression/LinearSVC baselines; evaluation, diagnostics, Colab notebooks, PhoBERT fine-tuning code with a Kaggle notebook (the API can serve the trained model; see the PhoBERT doc) and offline CI tests.
 
-**Not implemented as a production application:** a deployed/hosted API, image/video moderation, or Transformer/PhoBERT training. A local FastAPI inference service and Next.js UI exist under `apps/api` and `apps/web`; the UI performs real inference only and requires a trusted trained model. Some older files such as [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) contain planned-stage wording from an earlier phase and should not override the current code/this README.
+**Not implemented as a production application:** a deployed/hosted API, image/video moderation, or a hosted deployment of the PhoBERT model. A local FastAPI inference service and Next.js UI exist under `apps/api` and `apps/web`; the UI performs real inference only and requires a trusted trained model. Some older files such as [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) contain planned-stage wording from an earlier phase and should not override the current code/this README.
 
 **License and data rights:** The repository is public but currently has no top-level `LICENSE` file. Do not assume source-code redistribution rights or dataset redistribution rights without checking and adding the appropriate license/permissions. Historical 3K/multi-label annotation material is not part of the current 50K single-label baseline.
 
@@ -328,15 +330,34 @@ Keep bulk data, credentials and generated models outside Git. `.gitignore` exclu
 
 A real-model demo is available under [apps/web](apps/web/README.md) and
 [apps/api](apps/api/README.md). This UI supports **only Vietnamese text topic
-classification**, not moderation or image/video inputs. It needs an existing,
-trusted trained experiment on the computer running the API; GitHub does not
+classification**, not moderation or image/video inputs. It needs existing,
+trusted trained experiments on the computer running the API; GitHub does not
 ship the large model files. Run these commands from the repository root:
 
 ```bash
+# TF-IDF models only:
 python -m pip install -e ".[api]"
-# Copy trusted experiment folders from Drive to ./models/<experiment-name>/
+# TF-IDF + PhoBERT (installs PyTorch: large download, needed once):
+python -m pip install -e ".[api,phobert]"
+
+# Copy trusted experiment folders from Drive/Kaggle to ./models/<experiment-name>/
 fastapi dev
 ```
+
+Each experiment folder must sit directly under `models/`, for example:
+
+```text
+models/
+├── tfidf_logreg_v2_.../      # config.json, metadata.json, model.joblib
+├── tfidf_linear_svc_v2_.../
+└── phobert_v2_.../           # config.json, metadata.json, model/ (PhoBERT checkpoint)
+```
+
+The PhoBERT folder is the output of the Kaggle training run (without the
+`_smoke` suffix). It is not on GitHub: ask the person who trained it. PhoBERT
+runs on CPU in the demo, so it responds more slowly than the TF-IDF models.
+If PyTorch is missing or its folder is incomplete, only PhoBERT is unavailable
+(HTTP 503) and the TF-IDF models keep working.
 
 Then, from a second terminal:
 
@@ -347,13 +368,17 @@ npm run dev
 ```
 
 Open http://localhost:3000. API health: http://localhost:8000/api/health;
-model readiness: http://localhost:8000/api/status. FastAPI discovers complete
-experiments in the repository's `models/` automatically without environment
-variables or a fixed working directory. New folders appear on the next request;
-replacing an already-loaded model requires a restart. Without artifacts, the
-frontend shows a model-unavailable state and does not fabricate predictions.
-For external model storage, use `VTC_MODELS_ROOT` or the optional
-`scripts/run_inference_api.ps1 -ModelsRoot ...` helper. Use the frontend Multi-Model Comparison panel to run 2–4 selected experiments against the same text through POST /api/compare. For LinearSVC, values
-are raw decision margins, not probabilities. The CLI entrypoint is configured
-in `pyproject.toml`; the backend packages remain `route/`, `schema/`,
-and `service/`; see [apps/api](apps/api/README.md) for details.
+model readiness: http://localhost:8000/api/status; discovered models:
+http://localhost:8000/api/models. If port 8000 is taken, run
+`fastapi dev --port 8001` and point the web app to the new port.
+FastAPI discovers complete experiments in the repository's `models/`
+automatically without environment variables or a fixed working directory. New
+folders appear on the next request; replacing an already-loaded model requires
+a restart. Without artifacts, the frontend shows a model-unavailable state and
+does not fabricate predictions. For external model storage, use
+`VTC_MODELS_ROOT` or the optional `scripts/run_inference_api.ps1 -ModelsRoot ...`
+helper. Use the frontend Multi-Model Comparison panel to run 2–4 selected
+experiments against the same text through POST /api/compare. For LinearSVC,
+values are raw decision margins, not probabilities. The CLI entrypoint is
+configured in `pyproject.toml`; the backend packages remain `route/`,
+`schema/`, and `service/`; see [apps/api](apps/api/README.md) for details.

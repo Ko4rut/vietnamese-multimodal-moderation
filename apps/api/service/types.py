@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from sklearn.pipeline import Pipeline
-
-ClassifierName = Literal["logistic_regression", "linear_svc"]
+ClassifierName = Literal["logistic_regression", "linear_svc", "phobert"]
 MODEL_FILES = ("model.joblib", "metadata.json", "config.json")
+# A PhoBERT experiment keeps a Hugging Face folder instead of model.joblib.
+PHOBERT_MODEL_DIR = "model"
 
 
 class ModelUnavailable(RuntimeError):
@@ -41,7 +41,7 @@ class ModelDescriptor:
 @dataclass(frozen=True, slots=True)
 class LoadedModel:
     descriptor: ModelDescriptor
-    pipeline: Pipeline
+    pipeline: Any  # sklearn Pipeline, or PhobertPredictor for PhoBERT
     classes: tuple[int, ...]
 
     @property

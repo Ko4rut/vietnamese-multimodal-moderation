@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .types import MODEL_FILES, ModelDescriptor, ModelNotFound, ModelUnavailable
+from .types import PHOBERT_MODEL_DIR, ModelDescriptor, ModelNotFound, ModelUnavailable
 
 MODEL_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\Z")
 
@@ -27,6 +27,15 @@ def _read_json(path: Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError("Expected JSON object")
     return data
+
+
+def _has_artifact_files(directory: Path) -> bool:
+    """TF-IDF needs model.joblib; PhoBERT needs a model/ folder instead."""
+    if not all((directory / name).is_file() for name in ("metadata.json", "config.json")):
+        return False
+    return (directory / "model.joblib").is_file() or (
+        directory / PHOBERT_MODEL_DIR / "config.json"
+    ).is_file()
 
 
 def _discover_directories() -> list[Path]:
@@ -51,16 +60,15 @@ def _discover_directories() -> list[Path]:
                 directory = metadata.parent.resolve()
                 if not directory.is_relative_to(resolved_root):
                     continue
-                if all((directory / filename).is_file() for filename in MODEL_FILES):
+                if _has_artifact_files(directory):
                     directories.add(directory)
 
     if single_value:
         directory = Path(single_value).expanduser().resolve()
-        if not directory.is_dir() or not all(
-            (directory / filename).is_file() for filename in MODEL_FILES
-        ):
+        if not directory.is_dir() or not _has_artifact_files(directory):
             raise ModelUnavailable(
-                "VTC_MODEL_DIR cần chứa model.joblib, metadata.json và config.json."
+                "VTC_MODEL_DIR cần chứa metadata.json, config.json và model.joblib "
+                "(hoặc thư mục model/ với PhoBERT)."
             )
         directories.add(directory)
     return sorted(directories)
@@ -79,10 +87,10 @@ def _descriptor_for(directory: Path) -> ModelDescriptor:
         if not isinstance(classifier_config, dict):
             raise ValueError("Missing classifier config")
         classifier = classifier_config.get("kind")
-        if classifier not in ("logistic_regression", "linear_svc"):
+        if classifier not in ("logistic_regression", "linear_svc", "phobert"):
             raise ValueError("Unsupported classifier")
         features = config.get("features")
-        if features is not None and (
+        if classifier != "phobert" and features is not None and (
             not isinstance(features, dict) or features.get("kind") != "tfidf"
         ):
             raise ValueError("Only TF-IDF baselines are supported")

@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-ClassifierName = Literal["logistic_regression", "linear_svc"]
+ClassifierName = Literal["logistic_regression", "linear_svc", "phobert"]
 
 class ModelSummary(BaseModel):
     id: str
