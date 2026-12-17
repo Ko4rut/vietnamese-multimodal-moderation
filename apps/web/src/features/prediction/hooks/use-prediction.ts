@@ -145,8 +145,8 @@ export function usePrediction() {
     setStatusError(null);
     setRequestError(null);
 
-    // The first analysis caches both model results. Other registered experiments
-    // are inferred lazily with the same text and kept in the cache thereafter.
+    // The first analysis caches the selected generation (up to four models).
+    // Experiments selected later are inferred lazily against the same text.
     if (
       !predicting &&
       hasFreshResults &&
@@ -189,8 +189,8 @@ export function usePrediction() {
     setLastAnalyzedText(null);
 
     try {
-      if (ids.length === 2) {
-        // Inference runs once for both models; changing tabs only changes the view.
+      if (ids.length >= 2) {
+        // Inference runs once for all visible models; switching tabs only changes the view.
         const response = await compareModels(clean, ids, controller.signal);
         if (controller.signal.aborted) return;
         const nextPredictions: Record<string, Prediction> = {};
