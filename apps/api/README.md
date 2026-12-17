@@ -1,166 +1,109 @@
 # FastAPI inference service
 
-This service loads trusted TF-IDF + Logistic Regression / LinearSVC artifacts
-previously trained by the project. It does **not** train or download models.
-Do not upload or commit model.joblib files to GitHub.
+This API serves trusted trained TF-IDF (Logistic Regression / LinearSVC) and
+fine-tuned PhoBERT artifacts, without retraining or downloading weights.
 
-## Verified artifact layout (Google Drive)
+## Local artifact layout
 
-~~~text
-experiments/
-├── tfidf_baselines_v1/
-│   ├── tfidf_logreg_v1_3b778f51b8/
-│   └── tfidf_linear_svc_v1_3b778f51b8/
-└── tfidf_baselines_v2/
-    ├── tfidf_logreg_v2_9ff85ff3a7/
-    └── tfidf_linear_svc_v2_9ff85ff3a7/
-~~~
+Place completed experiments under the repository root's `models/` directory:
 
-Each model folder contains model.joblib, config.json and metadata.json.
-The four real artifacts were trained with **scikit-learn 1.6.1**. The
-`api` dependency extra pins the compatible version when loading these joblib artifacts. Download
-or sync experiment folders onto the host running the API; a path in a Colab
-runtime cannot be read from your Windows PC.
-
-## Windows PowerShell: run locally (no model configuration required)
-
-Copy a **trusted** trained experiment folder from Google Drive into the
-repository's `models/` directory. Each experiment keeps its original
-`model.joblib`, `metadata.json`, `config.json` (and optional report files).
-
-~~~text
+```text
 models/
-|-- tfidf_linear_svc_v2_9ff85ff3a7/
-|   |-- model.joblib
-|   |-- metadata.json
-|   |-- config.json
-|   `-- validation_metrics.json
-`-- tfidf_logreg_v2_9ff85ff3a7/
-    |-- model.joblib
-    |-- metadata.json
-    `-- config.json
-~~~
+├── tfidf_linear_svc_v2_9ff85ff3a7/
+│   ├── model.joblib
+│   ├── metadata.json
+│   └── config.json
+├── tfidf_logreg_v2_9ff85ff3a7/
+│   ├── model.joblib
+│   ├── metadata.json
+│   └── config.json
+└── phobert_v2_9ff85ff3a7/
+    ├── config.json               # training hyperparameters; classifier.kind=phobert
+    ├── metadata.json             # experiment_name, validation scores
+    └── model/
+        ├── config.json           # Hugging Face sequence-classification config
+        ├── model.safetensors     # or pytorch_model.bin / indexed checkpoint
+        ├── tokenizer_config.json
+        ├── vocab.txt
+        └── bpe.codes
+```
 
-At the repository root, activate your Python 3.11 environment and run:
+PhoBERT also needs tokenizer files generated during training. Keep the whole
+published `model/` folder, not just the weights. Do not commit artifacts or
+load untrusted pickle/joblib models.
 
-~~~powershell
-python -m pip install -e ".[api]"
+At the repository root (Python 3.11 recommended):
+
+```powershell
+python -m pip install -e ".[api,phobert]"
 fastapi dev
-~~~
+```
 
-Open http://127.0.0.1:8000/docs and check `GET /api/models`. New model
-folders show up on the next request without restarting FastAPI. The registry
-reads metadata only; `GET /api/status` and `POST /api/predict` load the selected
-trusted joblib model on demand. Replacing files in an **already loaded**
-experiment still requires a process restart because the loader caches it.
-Never unpickle models from untrusted sources.
+Use `python -m pip install -e ".[api]"` when only the sklearn baselines
+are needed. PhoBERT requires PyTorch, Transformers 4.x and the segmenter
+named in its training config (usually pyvi).
 
-### Optional custom model storage
+The registry uses `./models/` unless `VTC_MODELS_ROOT` is set in the
+server process. It reads experiment metadata without loading weights.
+`GET /api/status` loads the chosen model on demand, cached within the
+server process. Restart FastAPI after replacing a loaded artifact.
 
-`VTC_MODELS_ROOT` overrides the project-local `models/` directory. Use it for
-a synced Drive folder, a shared server, or a mounted Docker volume:
+Optionally set `VTC_PHOBERT_DEVICE=cpu` to force CPU, or `cuda` to
+require a CUDA-enabled PyTorch installation; default `auto` uses CUDA if
+available and CPU otherwise. All model files are loaded locally
+(`local_files_only=True`), without Hugging Face requests.
 
-~~~powershell
-./scripts/run_inference_api.ps1 -ModelsRoot "E:/models/experiments" -DefaultModel "tfidf_linear_svc_v2_9ff85ff3a7"
-~~~
+## API endpoints
 
-The backward-compatible single-experiment option also works:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | /api/health | Process liveness |
+| GET | /api/models | Registered experiment metadata |
+| GET | /api/status?model_id=... | Model readiness and error message |
+| GET | /api/labels | Canonical 25 labels |
+| POST | /api/predict | Single-model inference |
+| POST | /api/compare | Partial-success comparison of 2–4 model IDs |
 
-~~~powershell
-./scripts/run_inference_api.ps1 -ModelDir "E:/models/experiments/tfidf_baselines_v2/tfidf_logreg_v2_9ff85ff3a7"
-~~~
+For example:
 
-If neither root nor single-model override is set, the repository's `models/`
-directory is used by default. `VTC_DEFAULT_MODEL` is optional; without it,
-the first registered model ID alphabetically becomes the default. Incorrect
-explicit paths or an unknown configured default produce a service error rather
-than silently selecting the wrong model.
+```powershell
+Invoke-RestMethod "http://127.0.0.1:8000/api/models"
 
-`fastapi dev` uses auto-reload and localhost by default. The PowerShell helper
-also runs this CLI. For production/container usage, use `fastapi run`.
-The command must be launched with the application installed; the FastAPI
-entrypoint is configured in `pyproject.toml`.
+Invoke-RestMethod "http://127.0.0.1:8000/api/status?model_id=phobert_v2_9ff85ff3a7"
 
-## Docker Compose: local container
+$payload = @{
+  text = "Thị trường chứng khoán tăng điểm"
+  model_ids = @(
+    "phobert_v2_9ff85ff3a7",
+    "tfidf_linear_svc_v2_9ff85ff3a7",
+    "tfidf_logreg_v2_9ff85ff3a7"
+  )
+} | ConvertTo-Json -Depth 5
 
-Docker Desktop must be running. From the repository root:
+Invoke-RestMethod "http://127.0.0.1:8000/api/compare" `
+  -Method Post -ContentType "application/json; charset=utf-8" -Body $payload
+```
 
-~~~powershell
-$env:VTC_MODELS_HOST_PATH = "E:\models\experiments"
-$env:VTC_DEFAULT_MODEL = "tfidf_linear_svc_v2_9ff85ff3a7"
-docker compose -f apps/api/compose.yml up --build
-~~~
+PhoBERT and Logistic Regression return `score_kind=probability`.
+LinearSVC returns `score_kind=decision_margin`; a margin is not a
+probability. PhoBERT uses the same segmentation, text normalization,
+`max_chars` and `max_length` as the saved training experiment.
 
-The mount is read-only. Port 8000 is bound only to localhost.
+### Troubleshooting
 
-## Backend architecture
+- `/api/models` lists a model, but `/api/status` says not ready:
+  registry discovery verifies metadata, not actual weights or dependencies.
+- Missing weights/tokenizer: copy the complete `model/` folder from
+  your finished Kaggle or Drive experiment.
+- Missing `torch`, `transformers` or `pyvi`: run
+  `python -m pip install -e ".[api,phobert]"` in the same venv as FastAPI.
+- Wrong model location: unset `VTC_MODELS_ROOT` to use `./models/`,
+  or point it to the actual containing directory.
+- A failed PhoBERT comparison returns an error for PhoBERT but keeps
+  successful TF-IDF predictions.
 
-~~~text
-apps/api/
-├── main.py                   # create_app(), include_router(), CORS
-├── route/
-│   ├── health.py             # GET health, labels
-│   ├── model.py              # GET models, status
-│   └── prediction.py         # POST predict, HTTP errors
-├── schema/
-│   ├── health.py             # HealthStatus
-│   ├── model.py              # ModelCatalog, ModelStatus
-│   └── prediction.py         # PredictRequest, PredictResponse
-├── service/
-│   ├── types.py              # ModelDescriptor, LoadedModel, errors
-│   ├── registry.py           # Discover/validate experiment metadata
-│   ├── loader.py             # Read/cache trusted joblib files
-│   └── inference.py          # Infer and rank model scores
-├── Dockerfile
-└── compose.yml
-~~~
-
-All user-facing API paths and JSON response fields are preserved; moving
-implementation code does not require changes to the Next.js client.
-
-## API contract
-
-| Method | Route | Purpose |
-|---|---|---|
-| GET | /api/health | Process health, not model readiness |
-| GET | /api/models | Registered model IDs and public metadata |
-| GET | /api/status?model_id=... | Readiness of selected model |
-| GET | /api/labels | Canonical 25 domains |
-| POST | /api/predict | Actual inference for one model, ranked top 5 |
-| POST | /api/compare | Compare 2–4 selected models on the same text |
-
-~~~powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/models"
-
-$body = @{ text = "Thị trường chứng khoán tăng điểm."; model_id = "tfidf_linear_svc_v2_9ff85ff3a7" } | ConvertTo-Json
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/predict" -Method Post -ContentType "application/json; charset=utf-8" -Body $body
-~~~
-
-The request model_id is optional; defaults to VTC_DEFAULT_MODEL or the first
-registered model. Never pass a file path from the browser. The response includes
-model_id, model_name, label_id, label, score_kind, top_predictions. Logistic
-Regression emits probability estimates, while LinearSVC emits raw decision
-margins; these are **not** percentages. Invalid text returns HTTP 422,
-unknown model_id 404, and unavailable/incompatible artifacts 503.
-
-The Next.js web app already proxies /api/* to localhost:8000. Its interface
-uses real model inference only; there is no mock mode.
-
-For multi-model comparison, submit:
-
-~~~json
-{
-  "text": "Đội tuyển Việt Nam giành chiến thắng",
-  "model_ids": ["tfidf_logreg_v2_9ff85ff3a7", "tfidf_linear_svc_v2_9ff85ff3a7"]
-}
-~~~
-
-The model IDs must be distinct (2–4 entries). `POST /api/compare` returns
-`{"results":[{"model_id":"...","status":"ok","prediction":{...},"error":null},...]}`.
-Unavailable models return per-model `status="error"` with a message, while
-successful model results remain available. Requests with invalid model counts,
-repeated IDs, or invalid text return 422. The endpoint evaluates the selected
-models using their existing trusted sklearn pipelines; it never retrains them.
-
-Before any public Internet deployment, add HTTPS, authentication, request
-limits, monitoring and a trusted persistent artifact volume.
+Next.js proxies `/api/*` to `http://127.0.0.1:8000` by default.
+For a different backend, set the server-side `API_PROXY_TARGET` before
+starting Next.js. API-only Docker images install the lightweight `[api]`
+extra by default; install `[api,phobert]` in your deployment image to
+serve PhoBERT there too.
