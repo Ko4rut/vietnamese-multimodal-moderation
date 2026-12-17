@@ -7,13 +7,15 @@ are real FastAPI model inference; there is no mock mode or fabricated result.**
 ## Run locally
 
 Copy one or more trusted, trained experiment folders into the repository's
-`models/` directory. Each needs `model.joblib`, `metadata.json`, and
-`config.json`. The backend auto-discovers new experiments.
+`models/` directory. TF-IDF baselines need `model.joblib`, `metadata.json`, and
+`config.json`. PhoBERT uses `config.json`, `metadata.json` plus the
+`model/` folder with tokenizer and `model.safetensors`.
+The backend auto-discovers new experiments.
 
 From the repository root (terminal 1, Python 3.11):
 
 ~~~powershell
-python -m pip install -e ".[api]"
+python -m pip install -e ".[api,phobert]"
 fastapi dev
 ~~~
 
@@ -34,12 +36,12 @@ The text examples are **sample inputs only**; none have hard-coded predictions.
 
 Select a baseline experiment in **Trạng thái mô hình**, enter Vietnamese text,
 then press **Phân tích văn bản**. When at least two models are registered,
-the dashboard selects a pair (preferably Logistic Regression and LinearSVC
-from the same V1/V2 generation) and calls `POST /api/compare` **once**.
-Both real predictions are cached for that input.
+the dashboard selects up to four experiments (preferring the same V1/V2
+generation), including PhoBERT when installed, and calls `POST /api/compare`
+**once**. Real predictions are cached for that input.
 
-The **Kết quả phân tích** card now has two model tabs above the predicted
-label and Top-5 chart. Switch tabs to display the other model's result
+The **Kết quả phân tích** card has model tabs above the predicted
+label and Top-5 chart. Switch tabs to display each model's result
 **without retyping or rerunning inference**. The Model Status dropdown follows
 the active tab. If only one model is present, the existing `POST /api/predict`
 flow remains supported; there are no mock predictions.
@@ -50,8 +52,10 @@ current input is inferred on demand and cached. Editing text or refreshing
 the registry clears old predictions so results never belong to an old input.
 If a model fails, its tab displays an error rather than fabricating results.
 
-Logistic Regression uses estimated class probabilities; LinearSVC uses
-decision margins. Their numeric scales are not directly comparable.
+PhoBERT uses softmax probabilities, Logistic Regression uses estimated class
+probabilities, and LinearSVC uses decision margins. Their numeric scales are
+not directly comparable. For PhoBERT, the first load may take longer; inspect
+`GET /api/status?model_id=<id>` if the UI reports that it is unavailable.
 
 ## Compare multiple models
 
@@ -89,7 +93,7 @@ src/
     ├── hooks/
     │   ├── use-prediction.ts     # Paired inference, result caching and readiness
     │   └── use-model-comparison.ts
-    ├── utils/model-pair.ts       # Stable V1/V2-aware model selection
+    ├── utils/model-pair.ts       # Stable V1/V2-aware 1–4 model selection
     ├── data/                     # Sample input text and canonical labels
     ├── types.ts
     └── components/
