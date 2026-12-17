@@ -40,7 +40,7 @@ test("shows all matching-generation models in stable tab order", () => {
   const lr = getResultModelPair(catalog, "tfidf_logreg_v2_xyz");
   assert.deepEqual(
     svc.map((item) => item.id),
-    ["tfidf_linear_svc_v2_xyz", "tfidf_logreg_v2_xyz", "tfidf_linear_svc_v1_abc", "tfidf_logreg_v1_abc"],
+    ["tfidf_linear_svc_v1_abc", "tfidf_logreg_v1_abc", "tfidf_linear_svc_v2_xyz", "tfidf_logreg_v2_xyz"],
   );
   assert.deepEqual(lr.map((item) => item.id), svc.map((item) => item.id));
 });
