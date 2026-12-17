@@ -1,4 +1,4 @@
-"""Validate and load a fitted TF-IDF sklearn pipeline once per process."""
+"""Load trusted sklearn and PhoBERT experiments on demand, with clear readiness."""
 
 from __future__ import annotations
 
@@ -78,10 +78,33 @@ def _load_phobert(directory: str) -> tuple[Any, tuple[int, ...]]:
     return predictor, tuple(range(predictor.num_labels))
 
 
+def _validate_phobert_files(directory: Path) -> None:
+    """Give actionable readiness errors before importing the large ML stack."""
+    model_dir = directory / "model"
+    if not (model_dir / "config.json").is_file():
+        raise ModelUnavailable("PhoBERT thiếu model/config.json trong artifact.")
+
+    weights = ("model.safetensors", "pytorch_model.bin")
+    indexed = ("model.safetensors.index.json", "pytorch_model.bin.index.json")
+    if not any((model_dir / name).is_file() for name in (*weights, *indexed)):
+        raise ModelUnavailable(
+            "PhoBERT thiếu trọng số model/model.safetensors hoặc pytorch_model.bin."
+        )
+    if not (
+        (model_dir / "tokenizer.json").is_file()
+        or all((model_dir / name).is_file() for name in ("vocab.txt", "bpe.codes"))
+    ):
+        raise ModelUnavailable(
+            "PhoBERT thiếu tokenizer: cần tokenizer.json hoặc vocab.txt và bpe.codes."
+        )
+
+
 def get_loaded_model(model_id: str | None = None) -> LoadedModel:
     descriptor = resolve_descriptor(model_id)
     if descriptor.classifier != "phobert":
         _check_sklearn_version(descriptor)
+    if descriptor.classifier == "phobert":
+        _validate_phobert_files(descriptor.directory)
     try:
         if descriptor.classifier == "phobert":
             pipeline, classes = _load_phobert(str(descriptor.directory))
@@ -90,9 +113,29 @@ def get_loaded_model(model_id: str | None = None) -> LoadedModel:
                 str(descriptor.directory), descriptor.classifier
             )
         return LoadedModel(descriptor=descriptor, pipeline=pipeline, classes=classes)
-    except Exception as exc:
-        # joblib/pickle can raise many errors for corrupt or incompatible trusted files.
-        # Expose a controlled 503 to clients; never return internal traceback details.
+    except ModuleNotFoundError as exc:
+        if descriptor.classifier == "phobert":
+            raise ModelUnavailable(
+                f"PhoBERT thiếu dependency '{exc.name}'. "
+                'Cài python -m pip install -e ".[api,phobert]" rồi khởi động lại FastAPI.'
+            ) from exc
+        raise ModelUnavailable(
+            f"Model '{descriptor.model_id}' thiếu dependency cần thiết."
+        ) from exc
+    except RuntimeError as exc:
+        if descriptor.classifier == "phobert" and (
+            str(exc).startswith("Segmenter ")
+            or str(exc).startswith("VTC_PHOBERT_DEVICE=")
+        ):
+            raise ModelUnavailable(
+                f"PhoBERT: {exc}. Kiểm tra segmenter trong config.json."
+            ) from exc
         raise ModelUnavailable(
             f"Không thể load model '{descriptor.model_id}'. Kiểm tra artifact và dependencies."
+        ) from exc
+    except Exception as exc:
+        # Never leak internal paths, unpickling errors or tracebacks to clients.
+        raise ModelUnavailable(
+            f"Không thể load model '{descriptor.model_id}'. "
+            "Kiểm tra tính tương thích của artifact, tokenizer và dependencies."
         ) from exc

@@ -14,6 +14,7 @@ export function ModelComparison({ models, text }: ModelComparisonProps) {
   const {
     selectedIds, allowed, busy, results, error, toggleModel, runComparison,
   } = useModelComparison(models, text);
+  const maxSelectable = Math.min(models.length, 4);
   const successful = results?.filter((item) => item.status === "ok" && item.prediction) ?? [];
   const labels = new Set(successful.map((item) => item.prediction?.label_id));
 
@@ -34,7 +35,7 @@ export function ModelComparison({ models, text }: ModelComparisonProps) {
         <div className="comparison-controls">
           <div className="comparison-instructions">
             <strong>Chọn các mô hình cần so sánh</strong>
-            <span>{selectedIds.length}/4 đã chọn · {models.length} model trong registry</span>
+            <span>{selectedIds.length}/{maxSelectable} mô hình đã chọn</span>
           </div>
           <div className="comparison-choices" role="group" aria-label="Chọn từ hai đến bốn mô hình">
             {models.map((model) => {
@@ -44,7 +45,7 @@ export function ModelComparison({ models, text }: ModelComparisonProps) {
                   <input
                     type="checkbox"
                     checked={checked}
-                    disabled={!checked && selectedIds.length >= 4}
+                    disabled={!checked && selectedIds.length >= maxSelectable}
                     onChange={() => toggleModel(model.id)}
                   />
                   <span className="comparison-choice-content">
@@ -92,7 +93,7 @@ export function ModelComparison({ models, text }: ModelComparisonProps) {
               ))}
             </div>
             <p className="comparison-disclaimer">
-              Không so sánh trực tiếp giá trị xác suất của Logistic Regression
+              Không so sánh trực tiếp giá trị xác suất của PhoBERT/Logistic Regression
               với decision margin của LinearSVC; chỉ đối chiếu nhãn và thứ hạng.
             </p>
           </div>

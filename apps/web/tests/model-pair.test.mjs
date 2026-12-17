@@ -35,12 +35,12 @@ const catalog = [
   model("tfidf_logreg_v2_xyz", "logistic_regression"),
 ];
 
-test("pairs the matching V2 classifier and preserves tab order on either selection", () => {
+test("shows all matching-generation models in stable tab order", () => {
   const svc = getResultModelPair(catalog, "tfidf_linear_svc_v2_xyz");
   const lr = getResultModelPair(catalog, "tfidf_logreg_v2_xyz");
   assert.deepEqual(
     svc.map((item) => item.id),
-    ["tfidf_linear_svc_v2_xyz", "tfidf_logreg_v2_xyz"],
+    ["tfidf_linear_svc_v1_abc", "tfidf_logreg_v1_abc", "tfidf_linear_svc_v2_xyz", "tfidf_logreg_v2_xyz"],
   );
   assert.deepEqual(lr.map((item) => item.id), svc.map((item) => item.id));
 });
@@ -48,7 +48,7 @@ test("pairs the matching V2 classifier and preserves tab order on either selecti
 test("prefers the matching V1 experiment over the other generation", () => {
   assert.deepEqual(
     getResultModelPair(catalog, "tfidf_logreg_v1_abc").map((item) => item.id),
-    ["tfidf_linear_svc_v1_abc", "tfidf_logreg_v1_abc"],
+    ["tfidf_linear_svc_v1_abc", "tfidf_logreg_v1_abc", "tfidf_linear_svc_v2_xyz", "tfidf_logreg_v2_xyz"],
   );
 });
 
@@ -66,4 +66,34 @@ test("falls back to another classifier when no matching version exists", () => {
     getResultModelPair(singleVersion, "svc_v2").map((item) => item.id),
     ["svc_v2", "lr_v1"],
   );
+});
+
+test("includes PhoBERT and both V2 baselines in the same result tabs", () => {
+  const v2 = [
+    model("phobert_v2_xyz", "phobert"),
+    model("tfidf_linear_svc_v2_xyz", "linear_svc"),
+    model("tfidf_logreg_v2_xyz", "logistic_regression"),
+  ];
+  for (const entry of v2) {
+    assert.deepEqual(
+      getResultModelPair(v2, entry.id).map((item) => item.id),
+      v2.map((item) => item.id),
+    );
+  }
+});
+
+test("limits visible tabs to four while always including the selected model", () => {
+  const many = [
+    model("lr_v1_a", "logistic_regression"),
+    model("svc_v1_a", "linear_svc"),
+    model("lr_v2_a", "logistic_regression"),
+    model("svc_v2_a", "linear_svc"),
+    model("phobert_v2_a", "phobert"),
+  ];
+  const result = getResultModelPair(many, "phobert_v2_a");
+  assert.equal(result.length, 4);
+  assert.ok(result.some((item) => item.id === "phobert_v2_a"));
+  assert.deepEqual(result.map((item) => item.id), [
+    "lr_v1_a", "lr_v2_a", "svc_v2_a", "phobert_v2_a",
+  ]);
 });

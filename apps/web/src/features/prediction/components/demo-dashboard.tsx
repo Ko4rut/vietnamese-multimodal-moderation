@@ -56,6 +56,7 @@ export function DemoDashboard() {
             <TextInputPanel
               text={text} onTextChange={updateText} onAnalyze={() => void runPrediction()}
               busy={predicting} ready={ready} error={predictionError}
+              readinessMessage={statusError}
             />
             <PredictionPanel
               prediction={prediction}
@@ -83,7 +84,7 @@ export function DemoDashboard() {
               <div className="flow-steps">
                 <div className="flow-step"><span className="flow-step-number">01</span><div><strong>Tiếp nhận văn bản</strong><p>Chuẩn bị nội dung đầu vào bằng tiếng Việt.</p></div><Icon name="text" size={19}/></div>
                 <div className="flow-connector"/>
-                <div className="flow-step"><span className="flow-step-number">02</span><div><strong>ML Inference</strong><p>TF-IDF và classifier đã được huấn luyện.</p></div><Icon name="brain" size={19}/></div>
+                <div className="flow-step"><span className="flow-step-number">02</span><div><strong>ML Inference</strong><p>TF-IDF hoặc PhoBERT đã được huấn luyện.</p></div><Icon name="brain" size={19}/></div>
                 <div className="flow-connector"/>
                 <div className="flow-step"><span className="flow-step-number">03</span><div><strong>Trực quan hóa</strong><p>Hiển thị một nhãn và biểu đồ cột Top 5.</p></div><Icon name="target" size={19}/></div>
               </div>

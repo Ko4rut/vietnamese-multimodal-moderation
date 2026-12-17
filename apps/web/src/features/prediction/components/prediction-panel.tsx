@@ -24,6 +24,7 @@ export function PredictionPanel({
   const result = prediction;
   const scores = result?.top_predictions ?? [];
   const probability = result?.score_kind === "probability";
+  const isPhobert = models.find((model) => model.id === selectedModelId)?.classifier === "phobert";
   const winner = scores.find((item) => item.label_id === result?.label_id);
   const copyKey = result ? JSON.stringify([result.model_name, result.label_id, scores]) : null;
 
@@ -95,7 +96,9 @@ export function PredictionPanel({
           )}
           <div className="result-note"><Icon name="info" size={16}/><span>
             {probability
-              ? "Logistic Regression trả về xác suất ước lượng; đây không phải độ tin cậy được kiểm định."
+              ? (isPhobert
+                ? "PhoBERT trả về softmax probabilities; điểm này chưa được hiệu chỉnh độ tin cậy."
+                : "Logistic Regression trả về xác suất ước lượng; đây không phải độ tin cậy được kiểm định.")
               : "LinearSVC trả về decision margin, không phải xác suất. Không diễn giải điểm thành phần trăm."}
           </span></div>
           <div className="model-footnote">Nguồn: <strong>{result.model_name}</strong></div>

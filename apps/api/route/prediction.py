@@ -59,12 +59,12 @@ def compare(request: CompareRequest) -> CompareResponse:
                     error="Model không tồn tại trong registry.",
                 )
             )
-        except ModelUnavailable:
+        except ModelUnavailable as exc:
             results.append(
                 ComparisonResult(
                     model_id=model_id,
                     status="error",
-                    error="Model chưa sẵn sàng hoặc artifact không tương thích.",
+                    error=str(exc),
                 )
             )
         except (ValueError, TypeError, AttributeError, IndexError):

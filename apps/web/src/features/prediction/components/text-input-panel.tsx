@@ -8,10 +8,11 @@ interface TextInputPanelProps {
   busy: boolean;
   ready: boolean | null;
   error: string | null;
+  readinessMessage?: string | null;
 }
 
 export function TextInputPanel({
-  text, onTextChange, onAnalyze, busy, ready, error,
+  text, onTextChange, onAnalyze, busy, ready, error, readinessMessage,
 }: TextInputPanelProps) {
   const valid = text.trim().length >= 3 && text.length <= 10000;
   return (
@@ -49,7 +50,7 @@ export function TextInputPanel({
 
       {error && <div className="error-banner" role="alert"><Icon name="alert-circle" size={17}/><span>{error}</span></div>}
       {ready === false && !error && (
-        <div className="soft-notice"><Icon name="info" size={17}/><span>Model chưa sẵn sàng. Hãy thêm artifact vào models/ hoặc kiểm tra FastAPI.</span></div>
+        <div className="soft-notice"><Icon name="info" size={17}/><span>{readinessMessage ?? "Model chưa sẵn sàng. Hãy thêm artifact vào models/ hoặc kiểm tra FastAPI."}</span></div>
       )}
       <div className="input-actions">
         <button className="text-button" type="button" onClick={() => onTextChange("")} disabled={!text || busy}>Xóa nội dung</button>

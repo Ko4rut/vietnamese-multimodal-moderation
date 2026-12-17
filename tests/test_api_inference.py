@@ -307,3 +307,42 @@ def test_modular_app_and_openapi_route_contract():
     assert "post" in operations["/api/predict"]
     assert "get" in operations["/api/models"]
     assert "post" in operations["/api/compare"]
+
+
+def test_phobert_readiness_explains_missing_weights_and_tokenizer(tmp_path, monkeypatch):
+    """Registry visibility is not evidence that a PhoBERT can actually load."""
+    root = tmp_path / "models" / "phobert_v2_test"
+    model = root / "model"
+    model.mkdir(parents=True)
+    (root / "config.json").write_text(
+        json.dumps({
+            "name": "phobert_v2_test",
+            "gold_manifest_name": "gold.json",
+            "classifier": {"kind": "phobert"},
+        }),
+        encoding="utf-8",
+    )
+    (root / "metadata.json").write_text(
+        json.dumps({"experiment_name": "phobert_v2_test"}), encoding="utf-8"
+    )
+    (model / "config.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("VTC_MODEL_DIR", str(root))
+
+    assert client.get("/api/models").json()["models"][0]["classifier"] == "phobert"
+    missing_weights = client.get("/api/status", params={"model_id": "phobert_v2_test"}).json()
+    assert missing_weights["ready"] is False
+    assert "model.safetensors" in missing_weights["message"]
+
+    (model / "model.safetensors").write_bytes(b"not-real-weights")
+    missing_tokenizer = client.get(
+        "/api/status", params={"model_id": "phobert_v2_test"}
+    ).json()
+    assert missing_tokenizer["ready"] is False
+    assert "tokenizer" in missing_tokenizer["message"]
+
+    comparison = client.post("/api/compare", json={
+        "text": "Bóng đá Việt Nam",
+        "model_ids": ["phobert_v2_test", "unknown"],
+    })
+    assert comparison.status_code == 200
+    assert "tokenizer" in comparison.json()["results"][0]["error"]
