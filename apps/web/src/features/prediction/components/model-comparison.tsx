@@ -92,7 +92,7 @@ export function ModelComparison({ models, text }: ModelComparisonProps) {
               ))}
             </div>
             <p className="comparison-disclaimer">
-              Không so sánh trực tiếp giá trị xác suất của Logistic Regression
+              Không so sánh trực tiếp giá trị xác suất của PhoBERT/Logistic Regression
               với decision margin của LinearSVC; chỉ đối chiếu nhãn và thứ hạng.
             </p>
           </div>
