@@ -123,7 +123,10 @@ def get_loaded_model(model_id: str | None = None) -> LoadedModel:
             f"Model '{descriptor.model_id}' thiếu dependency cần thiết."
         ) from exc
     except RuntimeError as exc:
-        if descriptor.classifier == "phobert" and str(exc).startswith("Segmenter "):
+        if descriptor.classifier == "phobert" and (
+            str(exc).startswith("Segmenter ")
+            or str(exc).startswith("VTC_PHOBERT_DEVICE=")
+        ):
             raise ModelUnavailable(
                 f"PhoBERT: {exc}. Kiểm tra segmenter trong config.json."
             ) from exc
