@@ -56,6 +56,7 @@ export function DemoDashboard() {
             <TextInputPanel
               text={text} onTextChange={updateText} onAnalyze={() => void runPrediction()}
               busy={predicting} ready={ready} error={predictionError}
+              readinessMessage={statusError}
             />
             <PredictionPanel
               prediction={prediction}
