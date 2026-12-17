@@ -33,7 +33,9 @@ export function ComparisonResultCard({ result, model }: ComparisonResultCardProp
           </div>
           <p className="comparison-result-kind">
             {prediction.score_kind === "probability"
-              ? "Logistic Regression · xác suất ước lượng (0–100%)"
+              ? (model?.classifier === "phobert"
+                ? "PhoBERT · softmax probabilities (0–100%)"
+                : "Logistic Regression · xác suất ước lượng (0–100%)")
               : "LinearSVC · decision margin (không phải xác suất)"}
           </p>
           <PredictionBarChart
